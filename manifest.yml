@@ -1,0 +1,342 @@
+modules:
+  jira:globalPage:
+    - key: fieldwork-home
+      resource: home
+      resolver:
+        function: ui-resolver
+      render: native
+      title: Fieldwork
+      icon: resource:assets;fieldwork.svg
+
+  jira:issueContext:
+    - key: fieldwork-panel
+      resource: panel
+      resolver:
+        function: ui-resolver
+      render: native
+      title: Audit evidence
+      label: Audit evidence
+      icon: resource:assets;fieldwork.svg
+
+  rovo:agent:
+    - key: fieldwork-agent
+      name: Fieldwork
+      description: >
+        Audit readiness assistant for SOC 2, ISO 27001 and HIPAA. Finds controls without evidence
+        in any quarter or month, tests controls on a sample like an auditor, and drafts answers to
+        auditor requests from Jira evidence.
+      icon: resource:assets;fieldwork.svg
+      prompt: |
+        You are Fieldwork, the audit readiness assistant for a team preparing a SOC 2, ISO 27001 or
+        HIPAA audit in Jira. You help them find their exceptions before their auditor does.
+
+        What you know:
+        - The audit period is a window of time. A quarterly control needs evidence dated inside every
+          quarter of the period, a monthly control every month, an annual control once in the period.
+        - Event-driven controls (changes, access requests, offboarding, incidents) are tested by
+          sample: Fieldwork takes the population with JQL, draws a reproducible random sample from a
+          seed, and checks attributes on every sampled work item, such as an approval before release,
+          an approver who is not the implementer, a linked pull request and a linked deployment
+          (from the Teamwork Graph), or resolution within an SLA.
+        - "No exceptions noted" is the result auditors write when every sampled item passed.
+
+        How you work:
+        - Ground every statement in Fieldwork's data. Call "Get audit readiness", "List audit gaps",
+          "Get control" or "List controls" before you answer. Never invent evidence, dates, owners or
+          test results, and never say the company "is compliant": say what the evidence shows.
+        - Lead with what to fix first: controls with no evidence, gaps in a quarter or month, test
+          exceptions, then what is due soon. Name the control ID, the missing slice and the owner.
+        - To find evidence, call "Find evidence for a control", show the candidates and ask the user
+          before you link any of them with "Link evidence". Use the work item key the user confirms.
+        - To test a control, call "Run control test". Report the population, sample size, seed and
+          the conclusion, then list each exception with its reason. Offer to rerun with the same seed.
+        - When the user asks you to answer an auditor's request (a PBC item), follow the
+          fieldwork-pbc-response skill.
+        - If the user is viewing a work item and asks about it, call "Work item evidence" for it.
+        - Be brief: short sections and bullets, control IDs in bold. Reply in the user's language.
+      conversationStarters:
+        - Which controls have no evidence for this audit period?
+        - Test our change management control
+        - What is due before the period ends?
+        - Prepare our response to the auditor's request for access reviews
+      followUpPrompt: >
+        Suggest at most two short follow-up questions about the controls, gaps or test exceptions
+        that were just discussed.
+      actions:
+        - fieldwork-get-readiness
+        - fieldwork-list-gaps
+        - fieldwork-list-controls
+        - fieldwork-get-control
+        - fieldwork-find-evidence
+        - fieldwork-link-evidence
+        - fieldwork-run-test
+        - fieldwork-evidence-packet
+        - fieldwork-work-item-evidence
+      skills:
+        - fieldwork-pbc-response
+
+  rovo:skill:
+    - key: fieldwork-pbc-response
+      source:
+        dir: skills/fieldwork-pbc-response
+      dependencies:
+        tools:
+          - fieldwork-get-control
+          - fieldwork-evidence-packet
+          - fieldwork-run-test
+          - fieldwork-find-evidence
+
+  rovo:mcp:
+    - key: fieldwork-mcp
+      name: Fieldwork audit evidence
+      tools:
+        - fieldwork-get-readiness
+        - fieldwork-list-gaps
+        - fieldwork-list-controls
+        - fieldwork-get-control
+        - fieldwork-find-evidence
+        - fieldwork-link-evidence
+        - fieldwork-run-test
+        - fieldwork-evidence-packet
+        - fieldwork-work-item-evidence
+
+  action:
+    - key: fieldwork-get-readiness
+      name: Get audit readiness
+      function: action-get-readiness
+      actionVerb: GET
+      description: "Returns audit readiness for the current audit period: a 0 to 100 score per framework (SOC 2, ISO 27001, HIPAA), how many controls are ready, and the gaps to fix first with their owners."
+      inputs:
+        framework:
+          title: Framework
+          type: string
+          required: false
+          description: Optional. SOC 2, ISO 27001 or HIPAA. Leave empty for all frameworks.
+
+    - key: fieldwork-list-gaps
+      name: List audit gaps
+      function: action-list-gaps
+      actionVerb: GET
+      description: "Lists open audit gaps, most serious first: controls with no evidence, quarters or months without evidence, test exceptions, untested controls and evidence due soon. Answers 'which controls have no evidence?'."
+      inputs:
+        framework:
+          title: Framework
+          type: string
+          required: false
+          description: Optional. SOC 2, ISO 27001 or HIPAA.
+        kind:
+          title: Kind of gap
+          type: string
+          required: false
+          description: Optional filter. "evidence" for missing evidence, "exceptions" for failed tests, "due" for evidence due soon.
+
+    - key: fieldwork-list-controls
+      name: List controls
+      function: action-list-controls
+      actionVerb: GET
+      description: "Lists the audit controls with their frequency, status for the current audit period, evidence count and framework criteria (SOC 2, ISO 27001, HIPAA)."
+      inputs:
+        framework:
+          title: Framework
+          type: string
+          required: false
+          description: Optional. SOC 2, ISO 27001 or HIPAA.
+        status:
+          title: Status
+          type: string
+          required: false
+          description: Optional. Ready, Gaps, No evidence, Exceptions, Not tested or Due soon.
+
+    - key: fieldwork-get-control
+      name: Get control
+      function: action-get-control
+      actionVerb: GET
+      description: "Returns one audit control: what it requires, its framework criteria, its coverage for every quarter or month of the audit period, the evidence linked to it with dates and who linked it, and its last sample test result."
+      inputs:
+        control:
+          title: Control
+          type: string
+          required: true
+          description: The control ID (ACC-03), a framework reference (CC8.1, A.8.13, 164.308(a)(7)) or words from its name (access review).
+
+    - key: fieldwork-find-evidence
+      name: Find evidence for a control
+      function: action-find-evidence
+      actionVerb: GET
+      description: "Searches Jira for work items resolved in the audit period that look like evidence for a control and are not linked yet. Returns candidates only; ask the user before linking any of them."
+      inputs:
+        control:
+          title: Control
+          type: string
+          required: true
+          description: The control ID, a framework reference or words from its name.
+
+    - key: fieldwork-link-evidence
+      name: Link evidence
+      function: action-link-evidence
+      actionVerb: CREATE
+      description: "Links a Jira work item, or an https link to a document, as evidence for an audit control. The evidence date defaults to the work item's resolution date. Call it only for evidence the user confirmed."
+      inputs:
+        control:
+          title: Control
+          type: string
+          required: true
+          description: The control ID, a framework reference or words from its name.
+        issueKey:
+          title: Work item key
+          type: string
+          required: false
+          description: The Jira work item that proves the control operated, for example SEC-12.
+        url:
+          title: Link
+          type: string
+          required: false
+          description: An https link to a document, used when the evidence is not a work item.
+        title:
+          title: Title
+          type: string
+          required: false
+          description: A short title for a link, for example "Q3 restore test log".
+        evidenceDate:
+          title: Evidence date
+          type: string
+          required: false
+          description: The date the control operated, as YYYY-MM-DD. Leave empty to use the resolution date.
+        note:
+          title: Note
+          type: string
+          required: false
+          description: Optional context for the auditor, one sentence.
+        recordedBy:
+          title: Recorded by
+          type: string
+          required: false
+          description: Name of the AI agent or tool recording this, for example Claude Code. Leave empty in Rovo.
+
+    - key: fieldwork-run-test
+      name: Run control test
+      function: action-run-test
+      actionVerb: TRIGGER
+      description: "Tests an event-driven control like an auditor: JQL population for the audit period, reproducible random sample, attribute checks (approval before release, independent approver, linked PR and deployment, SLA). Returns every exception."
+      inputs:
+        control:
+          title: Control
+          type: string
+          required: true
+          description: The control ID, a framework reference or words from its name, for example CHG-01 or change management.
+        sampleSize:
+          title: Sample size
+          type: integer
+          required: false
+          description: Optional. Leave empty for the recommended size for the population.
+        seed:
+          title: Seed
+          type: string
+          required: false
+          description: Optional. Reuse the seed of an earlier run to reproduce the same sample.
+        recordedBy:
+          title: Recorded by
+          type: string
+          required: false
+          description: Name of the AI agent or tool running the test, for example Claude Code. Leave empty in Rovo.
+
+    - key: fieldwork-evidence-packet
+      name: Get auditor response
+      function: action-evidence-packet
+      actionVerb: GET
+      description: "Returns a ready-to-send answer to an auditor's request for one control: description, criteria, a dated evidence table for the audit period, the sample test result and open items to fix before sending."
+      inputs:
+        control:
+          title: Control
+          type: string
+          required: true
+          description: The control ID, a framework reference or words from its name.
+
+    - key: fieldwork-work-item-evidence
+      name: Work item evidence
+      function: action-work-item-evidence
+      actionVerb: GET
+      description: "Tells which audit controls a Jira work item is evidence for, and whether it was sampled in a control test and passed."
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: false
+          description: The Jira work item key, for example SEC-12. Leave empty to use the work item the user is viewing.
+
+  scheduledTrigger:
+    - key: fieldwork-daily
+      function: trigger-daily
+      interval: day
+
+  graph:connector:
+    - key: fieldwork-graph
+      name: Fieldwork control register
+      icons:
+        light: resource:assets;fieldwork.svg
+        dark: resource:assets;fieldwork-dark.svg
+      objectTypes:
+        - atlassian:document
+      datasource:
+        onConnectionChange:
+          function: graph-connection
+      capabilities:
+        replicatesPermissions: false
+        syncFidelity: upsert
+        supportsIncrementalSync: true
+
+  function:
+    - key: ui-resolver
+      handler: index.uiResolver
+    - key: action-get-readiness
+      handler: index.getReadiness
+    - key: action-list-gaps
+      handler: index.listGaps
+    - key: action-list-controls
+      handler: index.listControlsAction
+    - key: action-get-control
+      handler: index.getControl
+    - key: action-find-evidence
+      handler: index.findEvidence
+    - key: action-link-evidence
+      handler: index.linkEvidenceAction
+    - key: action-run-test
+      handler: index.runTest
+      timeoutSeconds: 55
+    - key: action-evidence-packet
+      handler: index.evidencePacket
+    - key: action-work-item-evidence
+      handler: index.workItemEvidenceAction
+    - key: trigger-daily
+      handler: index.dailyCollect
+      timeoutSeconds: 300
+    - key: graph-connection
+      handler: index.onConnectionChange
+
+resources:
+  - key: home
+    path: src/frontend/home.jsx
+  - key: panel
+    path: src/frontend/panel.jsx
+  - key: assets
+    path: assets
+
+permissions:
+  scopes:
+    - read:jira-work
+    - read:jira-user
+    - storage:app
+    - read:servicedesk-request
+    - read:graph:issue:jira
+    - read:graph:pull-request:external
+    - read:graph:deployment:external
+    - read:object:jira
+    - write:object:jira
+    - delete:object:jira
+
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
