@@ -127,7 +127,7 @@ function App() {
           <Select inputId="fw-panel-control" placeholder="Pick a control" options={options} value={control} onChange={setControl} />
           <Stack space="space.050">
             <Label labelFor="fw-panel-date">Evidence date</Label>
-            <DatePicker id="fw-panel-date" value={date} placeholder={resolved ? `Resolved ${dateLabel(resolved)}` : 'Today'} onChange={setDate} />
+            <DatePicker id="fw-panel-date" value={date} placeholder={resolved ? `Resolved ${dateLabel(resolved)}` : 'When it operated'} onChange={setDate} />
           </Stack>
           <Inline space="space.100">
             <Button appearance="primary" isDisabled={busy || !control} onClick={link}>
@@ -135,11 +135,15 @@ function App() {
             </Button>
             <Button
               isDisabled={busy}
-              onClick={() =>
-                rovo
-                  .open({ ...AGENT, prompt: `Which audit control could ${issue.key} be evidence for? Explain why, but do not link it until I confirm.` })
-                  .catch(() => setError('Rovo is not available on this site.'))
-              }
+              onClick={async () => {
+                const noRovo = "Rovo isn't available on this site, so the Fieldwork agent can't open here.";
+                try {
+                  if (!(await rovo.isEnabled())) return setError(noRovo);
+                  await rovo.open({ ...AGENT, prompt: `Which audit control could ${issue.key} be evidence for? Explain why, but do not link it until I confirm.` });
+                } catch {
+                  setError(noRovo);
+                }
+              }}
             >
               Ask Fieldwork
             </Button>

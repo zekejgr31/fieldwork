@@ -165,7 +165,7 @@ resolver.define(
     if (payload.controlId) {
       const row = view.rows.find((r) => r.control.id === payload.controlId);
       if (!row) throw new FieldworkError('That control no longer exists.');
-      return { markdown: renderPacket({ control: row.control, assessment: row, period: settings.period }, { baseUrl }) };
+      return { markdown: renderPacket({ control: row.control, assessment: row, period: settings.period, settings }, { baseUrl }) };
     }
     return { csv: evidenceIndexCsv(view.rows, settings.period, baseUrl) };
   }),

@@ -81,6 +81,9 @@ export function renderTestSummary(test) {
   return lines.join('\n');
 }
 
+/** Criteria are cited only for the frameworks this audit uses (all of them when unknown). */
+const inUse = (view) => (view.settings?.frameworks?.length ? view.settings.frameworks : FRAMEWORK_KEYS);
+
 export function renderControl(view, { baseUrl = '' } = {}) {
   const { control, assessment, period } = view;
   const lines = [
@@ -88,7 +91,7 @@ export function renderControl(view, { baseUrl = '' } = {}) {
     `Status: **${STATUS[assessment.status].label}** for ${periodLine(period)}. Frequency: ${FREQUENCIES[control.frequency]?.label ?? control.frequency}.${control.owner?.name ? ` Owner: ${control.owner.name}.` : ''}`,
   ];
   if (control.description) lines.push('', control.description);
-  const refs = mappingLabel(control.mappings);
+  const refs = mappingLabel(control.mappings, inUse(view));
   if (refs) lines.push('', `Maps to: ${refs}.`);
   if (control.notApplicable) {
     lines.push('', `Marked not applicable${control.naReason ? `: ${control.naReason}` : ''}.`);
@@ -119,7 +122,7 @@ export function renderPacket(view, { baseUrl = '' } = {}) {
     `## ${control.id} ${control.name}`,
     `Audit period: ${periodLine(period)}`,
     control.description ? `Control description: ${control.description}` : null,
-    mappingLabel(control.mappings) ? `Criteria: ${mappingLabel(control.mappings)}` : null,
+    mappingLabel(control.mappings, inUse(view)) ? `Criteria: ${mappingLabel(control.mappings, inUse(view))}` : null,
     '',
     '| Date | Evidence | Linked by |',
     '|---|---|---|',

@@ -86,7 +86,16 @@ const DONUT_COLORS = [
   { key: 'Nothing due yet', value: '#8590A2' },
 ];
 
-const askRovo = (prompt, onError) => rovo.open({ ...AGENT, prompt }).catch(() => onError('Rovo is not available on this site.'));
+const NO_ROVO = "Rovo isn't available on this site, so the Fieldwork agent can't open here.";
+/** rovo.open() does nothing on sites without Rovo, so check first and say so. */
+const askRovo = async (prompt, onError) => {
+  try {
+    if (!(await rovo.isEnabled())) return onError(NO_ROVO);
+    await rovo.open({ ...AGENT, prompt });
+  } catch {
+    onError(NO_ROVO);
+  }
+};
 const filterBox = xcss({ minWidth: '220px' });
 const selectBox = xcss({ minWidth: '230px' });
 
@@ -1020,12 +1029,9 @@ function App() {
   return (
     <Stack space="space.300">
       <Inline spread="space-between" alignBlock="start" shouldWrap>
-        <Stack space="space.050">
-          <Heading size="large">Fieldwork</Heading>
-          <Text color="color.text.subtle">
-            {`${settings.period.label} · ${formatRange(settings.period.start, settings.period.end)} · ${settings.frameworks.map((f) => FRAMEWORKS[f].label).join(' · ')}`}
-          </Text>
-        </Stack>
+        <Text color="color.text.subtle">
+          {`${settings.period.label} · ${formatRange(settings.period.start, settings.period.end)} · ${settings.frameworks.map((f) => FRAMEWORKS[f].label).join(' · ')}`}
+        </Text>
         {view.total ? (
           <Button appearance="primary" onClick={() => askRovo(`Which controls have no evidence for ${settings.period.label}, and what should we fix first?`, setError)}>
             Ask Fieldwork

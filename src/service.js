@@ -281,6 +281,11 @@ export async function linkEvidence({ control: ref, issueKey, url, title, evidenc
   if (key) {
     const meta = await getIssueSummary(key);
     if (!meta) throw new FieldworkError(`Work item ${key} does not exist or you do not have permission to view it.`);
+    if (!meta.resolved && !toIsoDate(evidenceDate)) {
+      throw new FieldworkError(
+        `${meta.key} is not resolved yet, so it cannot show the control operated. Resolve it first, or give the evidence date when the control operated.`,
+      );
+    }
     input = {
       issueKey: meta.key,
       issueId: meta.id,
