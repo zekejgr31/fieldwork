@@ -30,7 +30,7 @@ Built for compliance leads, security engineers and engineering managers in regul
 
 ## See it
 
-**Demo video:** coming soon (YouTube).
+**Demo video (3 min):** https://youtu.be/NKEBXsdwyL8
 
 | | |
 |---|---|
