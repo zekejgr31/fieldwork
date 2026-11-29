@@ -28,6 +28,19 @@ Built for compliance leads, security engineers and engineering managers in regul
 | **MCP** | Claude Code, Cursor or any MCP client checks readiness, links evidence it produced and runs tests, through the Atlassian MCP server |
 | **Teamwork Graph** | Reads linked pull requests and deployments to test change management; publishes every control's status as a document so Rovo Search finds it |
 
+## See it
+
+**Demo video:** coming soon (YouTube).
+
+| | |
+|---|---|
+| ![Audit readiness for the FY2026 period](docs/screenshots/01-readiness.jpg) | ![A quarterly control with a Q3 gap](docs/screenshots/02-coverage-gap.jpg) |
+| **Readiness:** a score per framework, every control by status, what to fix first | **Coverage by slice:** Q1 and Q2 covered, Q3 a gap, Q4 due |
+| ![Sample test with two exceptions](docs/screenshots/05-sample-test.jpg) | ![Rovo drafts the auditor response](docs/screenshots/06-rovo-auditor-response.jpg) |
+| **Sample test:** every change approved by someone other than its implementer or requester | **Rovo** drafts the response to the auditor's request |
+| ![Claude Code links evidence over MCP](docs/screenshots/08-claude-code-mcp.jpg) | ![Evidence credited to Claude Code via MCP](docs/screenshots/09-credited-via-mcp.jpg) |
+| **Claude Code over MCP** links the restore test it just finished | **Credited honestly** in the control's evidence |
+
 ## How auditors think, built in
 
 - **Audit periods are sliced.** A Type II audit covers a window, for example Jan 1 to Dec 31. A
