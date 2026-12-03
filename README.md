@@ -113,6 +113,7 @@ Every control shows its own label or population JQL.
 | `rovo:mcp` | `fieldwork-mcp` | Exposes the nine actions as MCP tools |
 | `action` × 9 | `fieldwork-*` | Readiness, gaps, controls, control, find evidence, link evidence, run test, auditor response, work item evidence |
 | `scheduledTrigger` | `fieldwork-daily` | Runs evidence rules and refreshes the graph every day |
+| `scheduledTrigger` | `fieldwork-personal-data-report` | Weekly personal data report: erases closed accounts, refreshes renamed ones |
 | `graph:connector` | `fieldwork-graph` | Publishes controls to the Teamwork Graph as documents |
 
 ## Use it from Claude Code (MCP)
