@@ -300,6 +300,9 @@ modules:
     - key: fieldwork-daily
       function: trigger-daily
       interval: day
+    - key: fieldwork-personal-data-report
+      function: personal-data-report
+      interval: week
 
   graph:connector:
     - key: fieldwork-graph
@@ -343,6 +346,8 @@ modules:
       timeoutSeconds: 300
     - key: graph-connection
       handler: index.onConnectionChange
+    - key: personal-data-report
+      handler: index.reportPersonalData
 
 resources:
   - key: home
@@ -357,6 +362,7 @@ permissions:
     - read:jira-work
     - read:jira-user
     - storage:app
+    - report:personal-data
     - read:servicedesk-request
     - read:graph:issue:jira
     - read:graph:pull-request:external

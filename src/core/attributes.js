@@ -195,7 +195,25 @@ export function evaluate(facts, attributes, options = {}) {
     summary: facts.summary,
     outcomes,
     exception: outcomes.some((o) => o.outcome === 'fail'),
+    people: peopleNamed(facts, outcomes),
   };
+}
+
+/**
+ * The people whose names ended up in the reasons, with their account IDs, so stored
+ * results can be reported and erased under Atlassian's personal data rules.
+ */
+function peopleNamed(facts, outcomes) {
+  const seen = new Map();
+  const add = (p) => {
+    if (p?.id && p.name && !seen.has(p.id)) seen.set(p.id, { accountId: p.id, name: p.name });
+  };
+  add(facts.reporter);
+  add(facts.assignee);
+  (facts.transitions ?? []).forEach((t) => add(t.by));
+  (facts.jsmApprovals ?? []).forEach((a) => (a.approvers ?? []).forEach(add));
+  const text = outcomes.map((o) => o.reason ?? '').join('\n');
+  return [...seen.values()].filter((p) => text.includes(p.name));
 }
 
 /** Rolls item results up into the line an auditor writes in the report. */

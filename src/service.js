@@ -118,7 +118,7 @@ async function redact(controls) {
     lastTest: c.lastTest
       ? {
           ...c.lastTest,
-          items: (c.lastTest.items ?? []).map((i) =>
+          items: (c.lastTest.items ?? []).map(({ people, ...i }) =>
             visible.has(i.key)
               ? i
               : {
@@ -413,6 +413,7 @@ const trimItem = (item) => ({
   summary: String(item.summary ?? '').slice(0, 140),
   exception: item.exception,
   outcomes: item.outcomes.map((o) => ({ attribute: o.attribute, outcome: o.outcome, reason: String(o.reason ?? '').slice(0, 220) })),
+  people: (item.people ?? []).map((p) => ({ accountId: p.accountId, name: String(p.name ?? '').slice(0, 80) })),
 });
 
 /**

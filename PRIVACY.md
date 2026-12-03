@@ -1,6 +1,6 @@
 # Fieldwork privacy policy
 
-_Last updated: November 25, 2026_
+_Last updated: December 2, 2026_
 
 Fieldwork is a Forge app for Jira that helps teams prepare for security and compliance audits.
 This policy explains what data it handles.
@@ -53,6 +53,14 @@ analyze it for any other purpose and does not use it to train models.
 Data stays until someone removes the evidence or the control in Fieldwork, or the app is
 uninstalled. When the app is uninstalled, Forge hosted storage for the installation is deleted
 according to Atlassian's hosted storage data lifecycle.
+
+## Closed accounts and name changes
+
+Once a week Fieldwork reports the Atlassian account IDs it stores to Atlassian's personal data
+reporting API, as Atlassian requires. When Atlassian answers that an account was closed, Fieldwork
+removes that account ID and name everywhere it appears, including inside sample test reasons, which
+then say "Former user"; a control owned by that account is left without an owner. When a person
+changes their name, Fieldwork updates it.
 
 ## Contact
 

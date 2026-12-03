@@ -11,3 +11,4 @@ export {
   workItemEvidenceAction,
 } from './actions.js';
 export { dailyCollect, onConnectionChange } from './triggers.js';
+export { reportPersonalData } from './privacy.js';

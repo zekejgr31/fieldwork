@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Audit evidence and control testing for Jira: find your exceptions before your auditor does.",
   "scripts": {
-    "test": "node --test test/core.test.mjs"
+    "test": "node --test test/core.test.mjs test/privacy.test.mjs"
   },
   "license": "MIT",
   "private": true,
