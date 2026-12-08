@@ -14,10 +14,10 @@
     "@forge/react": "^12.6.1",
     "@forge/resolver": "^2.0.2",
     "@forge/teamwork-graph": "^5.4.2",
-    "react": "^18.3.1"
+    "react": "^19.3.1"
   },
   "devDependencies": {
-    "esbuild": "^0.25.12"
+    "esbuild": "^0.28.2"
   },
   "overrides": {
     "prosemirror-view": "^1.44.2"
