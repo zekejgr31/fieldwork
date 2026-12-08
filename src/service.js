@@ -18,6 +18,7 @@ import { todayIso, toIsoDate } from './core/dates.js';
 import { buildFacts } from './core/facts.js';
 import { candidateJql, populationJql, ruleJql } from './core/jql.js';
 import { FRAMEWORK_KEYS, starterControlsFor } from './core/library.js';
+import { logFailure } from './core/log.js';
 import { evidenceTerms, findControl } from './core/match.js';
 import { defaultPeriod, normalizePeriod, slicesFor } from './core/periods.js';
 import { assessControl, overview } from './core/readiness.js';
@@ -174,7 +175,7 @@ async function syncOne(control, settings) {
   try {
     await syncGraph([control], settings);
   } catch (error) {
-    console.warn(`Fieldwork graph sync skipped: ${error?.message ?? error}`);
+    logFailure('graph sync', error);
   }
 }
 

@@ -3,6 +3,7 @@ import Resolver from '@forge/resolver';
 import { evidenceIndexCsv, renderPacket } from './core/render.js';
 import { todayIso } from './core/dates.js';
 import { normalizeFramework } from './core/match.js';
+import { logFailure } from './core/log.js';
 import { getBaseUrl } from './jira.js';
 import {
   FieldworkError,
@@ -33,7 +34,7 @@ function guard(handler) {
     try {
       return { ok: true, data: await handler(payload, context) };
     } catch (error) {
-      if (!(error instanceof FieldworkError)) console.error('Fieldwork resolver error', error);
+      if (!(error instanceof FieldworkError)) logFailure('request', error);
       return { ok: false, error: error instanceof FieldworkError ? error.message : 'Something went wrong. Please retry.' };
     }
   };

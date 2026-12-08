@@ -7,6 +7,7 @@
  */
 import api, { getAppContext } from '@forge/api';
 import { graph } from '@forge/teamwork-graph';
+import { logFailure } from './core/log.js';
 
 export { controlDocument } from './core/graphdoc.js';
 
@@ -54,7 +55,7 @@ export async function linkedEngineeringWork(cloudId, issueId) {
   const [prs, deployments] = await Promise.allSettled([lookup('pullRequests', id), lookup('deployments', id)]);
   const value = (r, what) => {
     if (r.status === 'fulfilled') return r.value;
-    console.warn(`Teamwork Graph ${what} lookup failed: ${r.reason?.message ?? r.reason}`);
+    logFailure(`Teamwork Graph ${what} lookup`, r.reason);
     return null;
   };
   return { pullRequests: value(prs, 'pull request'), deployments: value(deployments, 'deployment') };
@@ -79,19 +80,20 @@ export function registerUrl(baseUrl) {
 export async function pushControlDocuments(connectionId, documents) {
   if (!connectionId || !documents.length) return { pushed: 0, skipped: true };
   let pushed = 0;
-  const errors = [];
+  let errors = 0;
   for (let i = 0; i < documents.length; i += 50) {
     try {
       const res = await graph.setObjects({ objects: documents.slice(i, i + 50), connectionId });
       if (res?.success) pushed += res.results?.accepted?.length ?? 0;
-      else errors.push(res?.error ?? 'rejected');
-      (res?.results?.rejected ?? []).forEach((r) => errors.push(JSON.stringify(r).slice(0, 200)));
+      else errors += 1;
+      errors += res?.results?.rejected?.length ?? 0;
     } catch (error) {
-      errors.push(error?.message ?? String(error));
+      errors += 1;
+      logFailure('Teamwork Graph push', error);
     }
   }
-  if (errors.length) console.warn(`Fieldwork Teamwork Graph push: ${errors.slice(0, 3).join(' | ')}`);
-  return { pushed, errors: errors.length };
+  if (errors) console.warn(`Fieldwork Teamwork Graph push: ${errors} error(s), ${pushed} pushed`);
+  return { pushed, errors };
 }
 
 export async function deleteControlDocument(connectionId, controlId) {
@@ -99,6 +101,6 @@ export async function deleteControlDocument(connectionId, controlId) {
   try {
     await graph.deleteObjectsByExternalId({ objectType: 'atlassian:document', externalIds: [`fieldwork-control-${controlId}`], connectionId });
   } catch (error) {
-    console.warn(`Fieldwork Teamwork Graph delete failed: ${error?.message ?? error}`);
+    logFailure('Teamwork Graph delete', error);
   }
 }

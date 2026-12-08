@@ -20,6 +20,7 @@ import {
   runControlTest,
   workItemEvidence,
 } from './service.js';
+import { logFailure } from './core/log.js';
 
 function safe(handler) {
   return async (payload = {}, ctx = {}) => {
@@ -27,7 +28,7 @@ function safe(handler) {
       return await handler(payload, ctx);
     } catch (error) {
       if (error instanceof FieldworkError) return `Fieldwork could not do that: ${error.message}`;
-      console.error('Fieldwork action failed', error);
+      logFailure('action', error);
       return 'Fieldwork hit an unexpected error. Please try again in a moment.';
     }
   };

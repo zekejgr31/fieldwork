@@ -4,8 +4,15 @@
  * evidence rule runs as the app.
  */
 import api, { route } from '@forge/api';
+import { logFailure } from './core/log.js';
 
-export class JiraError extends Error {}
+export class JiraError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.name = 'JiraError';
+    this.status = status;
+  }
+}
 
 const JSON_HEADERS = { Accept: 'application/json', 'Content-Type': 'application/json' };
 const FACT_FIELDS = ['summary', 'status', 'created', 'resolutiondate', 'reporter', 'assignee', 'attachment', 'issuetype', 'project'];
@@ -35,8 +42,8 @@ export async function searchIssues(jql, { asApp = false, max = 1000, fields = ['
       headers: JSON_HEADERS,
       body: JSON.stringify({ jql, fields, maxResults: 100, ...(nextPageToken ? { nextPageToken } : {}) }),
     });
-    if (res.status === 400) throw new JiraError(`Jira could not run this JQL: ${await errorText(res)}`);
-    if (!res.ok) throw new JiraError(await errorText(res));
+    if (res.status === 400) throw new JiraError(`Jira could not run this JQL: ${await errorText(res)}`, res.status);
+    if (!res.ok) throw new JiraError(await errorText(res), res.status);
     const json = await res.json();
     (json.issues ?? []).forEach((i) =>
       issues.push({ id: i.id, key: i.key, summary: i.fields?.summary ?? '', resolved: i.fields?.resolutiondate ?? null, fields: i.fields }),
@@ -55,7 +62,7 @@ export async function getIssueForTest(key, { changelog = false } = {}) {
     : route`/rest/api/3/issue/${key}?fields=${fields}`;
   const res = await api.asUser().requestJira(path, { headers: { Accept: 'application/json' } });
   if (res.status === 404 || res.status === 403) return null;
-  if (!res.ok) throw new JiraError(await errorText(res));
+  if (!res.ok) throw new JiraError(await errorText(res), res.status);
   const issue = await res.json();
   if (changelog && issue.changelog && issue.changelog.total > (issue.changelog.histories ?? []).length) {
     issue.changelog.histories = await getAllHistories(key);
@@ -105,7 +112,7 @@ export async function getIssueSummary(key, { asApp = false } = {}) {
     headers: { Accept: 'application/json' },
   });
   if (res.status === 404 || res.status === 403) return null;
-  if (!res.ok) throw new JiraError(await errorText(res));
+  if (!res.ok) throw new JiraError(await errorText(res), res.status);
   const json = await res.json();
   return {
     id: json.id,
@@ -138,7 +145,7 @@ export async function visibleIssues(keys) {
         visible.set(issue.key, { summary: issue.fields?.summary ?? '', resolved: issue.fields?.resolutiondate ?? null }),
       );
     } catch (error) {
-      console.warn(`Fieldwork visibility check failed: ${error?.message ?? error}`);
+      logFailure('visibility check', error);
     }
   }
   return visible;
